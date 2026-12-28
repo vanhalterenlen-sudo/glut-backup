@@ -13,110 +13,101 @@ struct SettingsView: View {
             AppBackground()
                 .sheet(isPresented: $showingWidgets) { KachelAuswahl() }
 
-            VStack(alignment: .leading, spacing: 14) {
-                PageTitle(title: "Einstellungen")
-                    .padding(.top, 56)
+            ScrollView(showsIndicators: false) {
+                VStack(alignment: .leading, spacing: 18) {
+                    PageTitle(title: "Einstellungen")
+                        .padding(.top, 12)
 
-                Text("Profil")
-                    .font(.system(size: 16, weight: .bold, design: .serif))
-                    .padding(.leading, 20)
+                    settingsSection("Profil") {
+                        VStack(spacing: 0) {
+                            settingRow("Name") {
+                                TextField("Name", text: $name)
+                                    .multilineTextAlignment(.trailing)
+                                    .foregroundStyle(.white)
+                            }
 
-                GlassCard {
-                    VStack(spacing: 0) {
-                        settingRow("Name", value: name.isEmpty ? "–" : name) {
-                            TextField("Name", text: $name)
-                                .multilineTextAlignment(.trailing)
-                                .foregroundStyle(.white)
-                        }
+                            rowDivider
 
-                        Divider().opacity(0.15)
-
-                        settingRow("Gewicht", value: weight.isEmpty ? "0 kg" : "\(weight) kg") {
-                            TextField("kg", text: $weight)
-                                .keyboardType(.decimalPad)
-                                .multilineTextAlignment(.trailing)
-                                .foregroundStyle(.white)
-                        }
-                    }
-                }
-
-                Text("Ziele")
-                    .font(.system(size: 16, weight: .bold, design: .serif))
-                    .padding(.leading, 20)
-                    .padding(.top, 2)
-
-                GlassCard {
-                    VStack(spacing: 0) {
-                        goalRow("Kalorien", source: .kcal)
-                        Divider().opacity(0.15)
-                        goalRow("Schritte", source: .steps)
-                        Divider().opacity(0.15)
-                        goalRow("Ausdauer", source: .minutes)
-                        Divider().opacity(0.15)
-
-                        Button {
-                            showingGoals = true
-                        } label: {
-                            settingRowLabel("Eigenes Ziel", value: "+")
-                        }
-                        .buttonStyle(.plain)
-                    }
-                }
-
-                Text("Verbindungen")
-                    .font(.system(size: 16, weight: .bold, design: .serif))
-                    .padding(.leading, 20)
-                    .padding(.top, 2)
-
-                GlassCard {
-                    VStack(spacing: 0) {
-                        Button {
-                            showingWidgets = true
-                        } label: {
-                            settingRowLabel("Widgets", value: "›")
-                        }
-                        .buttonStyle(.plain)
-
-                        Divider().opacity(0.15)
-
-                        HStack {
-                            Text("Apple Health")
-                            Spacer()
-                            Toggle("", isOn: Binding(
-                                get: { store.healthEnabled },
-                                set: { enabled in
-                                    if enabled {
-                                        Task { await store.requestHealthAccess() }
-                                    } else {
-                                        store.healthEnabled = false
-                                    }
+                            settingRow("Gewicht") {
+                                HStack(spacing: 4) {
+                                    TextField("0", text: $weight)
+                                        .keyboardType(.decimalPad)
+                                        .multilineTextAlignment(.trailing)
+                                        .foregroundStyle(.white)
+                                    Text("kg")
+                                        .foregroundStyle(.white.opacity(0.65))
                                 }
-                            ))
-                            .labelsHidden()
-                            .tint(.orange)
+                            }
                         }
-                        .padding(.vertical, 8)
+                    }
 
-                        Divider().opacity(0.15)
+                    settingsSection("Ziele") {
+                        VStack(spacing: 0) {
+                            goalRow("Kalorien", source: .kcal)
+                            rowDivider
+                            goalRow("Schritte", source: .steps)
+                            rowDivider
+                            goalRow("Ausdauer", source: .minutes)
+                            rowDivider
 
-                        Button {
-                            showingCloud = true
-                        } label: {
-                            settingRowLabel("Supabase", value: "›")
+                            Button {
+                                showingGoals = true
+                            } label: {
+                                settingRowLabel("Eigenes Ziel", symbol: "plus")
+                            }
+                            .buttonStyle(.plain)
                         }
-                        .buttonStyle(.plain)
+                    }
+
+                    settingsSection("Verbindungen") {
+                        VStack(spacing: 0) {
+                            Button {
+                                showingWidgets = true
+                            } label: {
+                                settingRowLabel("Widgets", symbol: "chevron.right")
+                            }
+                            .buttonStyle(.plain)
+
+                            rowDivider
+
+                            settingRow("Apple Health") {
+                                Toggle("Apple Health", isOn: Binding(
+                                    get: { store.healthEnabled },
+                                    set: { enabled in
+                                        if enabled {
+                                            Task { await store.requestHealthAccess() }
+                                        } else {
+                                            store.healthEnabled = false
+                                        }
+                                    }
+                                ))
+                                .labelsHidden()
+                                .tint(.orange)
+                                .fixedSize()
+                            }
+
+                            rowDivider
+
+                            Button {
+                                showingCloud = true
+                            } label: {
+                                settingRowLabel("Supabase", symbol: "chevron.right")
+                            }
+                            .buttonStyle(.plain)
+                        }
+                    }
+
+                    if let error = store.healthError {
+                        Text(error)
+                            .font(.footnote)
+                            .foregroundStyle(.white.opacity(0.75))
+                            .padding(.horizontal, 20)
                     }
                 }
-
-                if let error = store.healthError {
-                    Text(error)
-                        .font(.footnote)
-                        .foregroundStyle(.white.opacity(0.75))
-                        .padding(.horizontal, 20)
-                }
+                .padding(.horizontal, 28)
+                .padding(.bottom, 132)
             }
-            .padding(.horizontal, 28)
-            .frame(maxHeight: .infinity, alignment: .top)
+            .scrollDisabled(false)
         }
         .sheet(isPresented: $showingGoals) {
             GoalListView()
@@ -126,26 +117,51 @@ struct SettingsView: View {
         }
     }
 
-    private func settingRow<Control: View>(_ title: String, value: String, @ViewBuilder control: () -> Control) -> some View {
+    private var rowDivider: some View {
+        Divider()
+            .overlay(.white.opacity(0.12))
+    }
+
+    private func settingsSection<Content: View>(
+        _ title: String,
+        @ViewBuilder content: () -> Content
+    ) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text(title)
+                .font(.system(size: 14, weight: .semibold, design: .serif))
+                .foregroundStyle(.white.opacity(0.72))
+                .padding(.leading, 20)
+
+            GlassCard {
+                content()
+            }
+        }
+    }
+
+    private func settingRow<Control: View>(
+        _ title: String,
+        @ViewBuilder control: () -> Control
+    ) -> some View {
         HStack {
             Text(title)
             Spacer()
             control()
-                .frame(width: 140)
+                .frame(maxWidth: 150, alignment: .trailing)
         }
         .font(.system(size: 16, weight: .bold, design: .serif))
-        .padding(.vertical, 8)
+        .frame(minHeight: 50)
     }
 
-    private func settingRowLabel(_ title: String, value: String) -> some View {
+    private func settingRowLabel(_ title: String, symbol: String) -> some View {
         HStack {
             Text(title)
             Spacer()
-            Text(value)
-                .foregroundStyle(.white.opacity(0.9))
+            Image(systemName: symbol)
+                .font(.system(size: 14, weight: .semibold))
+                .foregroundStyle(.white.opacity(0.72))
         }
         .font(.system(size: 16, weight: .bold, design: .serif))
-        .padding(.vertical, 8)
+        .frame(minHeight: 50)
     }
 
     private func goalRow(_ title: String, source: Source) -> some View {
@@ -156,7 +172,7 @@ struct SettingsView: View {
                 .foregroundStyle(.white.opacity(0.9))
         }
         .font(.system(size: 16, weight: .bold, design: .serif))
-        .padding(.vertical, 8)
+        .frame(minHeight: 50)
     }
 
     private func goalValue(_ source: Source) -> String {
