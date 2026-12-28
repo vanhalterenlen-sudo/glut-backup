@@ -18,6 +18,8 @@ struct GlutApp: App {
 struct RootView: View {
     @Environment(Store.self) private var store
     @State private var tab: AppTab = .today
+    @AppStorage("healthConnectionPromptShown") private var healthConnectionPromptShown = false
+    @State private var showingHealthPrompt = false
 
     var body: some View {
         ZStack {
@@ -40,7 +42,19 @@ struct RootView: View {
         .ignoresSafeArea(edges: .bottom)
         .scrollDisabled(true)
         .task {
+            if !healthConnectionPromptShown && !store.healthEnabled {
+                healthConnectionPromptShown = true
+                showingHealthPrompt = true
+            }
             await store.syncHealthIfNeeded()
+        }
+        .alert("Mit Apple Health verbinden?", isPresented: $showingHealthPrompt) {
+            Button("Jetzt verbinden") {
+                Task { await store.requestHealthAccess() }
+            }
+            Button("Später", role: .cancel) {}
+        } message: {
+            Text("Glut kann deine Aktivitäts- und Schlafdaten verwenden, um deine Tageswerte anzuzeigen.")
         }
     }
 }
