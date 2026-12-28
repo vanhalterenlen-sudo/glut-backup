@@ -76,7 +76,6 @@ struct CalendarView: View {
             .clipped()
         }
         .scrollDisabled(true)
-        .scrollBounceBehavior(.never)
     }
 
     @ViewBuilder

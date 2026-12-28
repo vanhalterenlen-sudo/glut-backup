@@ -39,7 +39,6 @@ struct RootView: View {
         }
         .ignoresSafeArea(edges: .bottom)
         .scrollDisabled(true)
-        .scrollBounceBehavior(.never)
         .task {
             await store.syncHealthIfNeeded()
         }
