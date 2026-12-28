@@ -19,6 +19,7 @@ struct WidgetStack: View {
     @State private var auswaehlen = false
 
     private let cardHeight: CGFloat = 300
+    private let pullDistance: CGFloat = 19
 
     var body: some View {
         let liste = kacheln(auswahl)
@@ -76,19 +77,17 @@ struct WidgetStack: View {
             DragGesture(minimumDistance: 8, coordinateSpace: .local)
                 .onChanged { value in
                     guard abs(value.translation.height) >= abs(value.translation.width) else { return }
-                    drag = value.translation.height
+                    drag = min(max(value.translation.height, -pullDistance), pullDistance)
                 }
                 .onEnded { value in
                     guard !liste.isEmpty else { return }
 
                     let translation = value.translation.height
-                    let velocity = value.predictedEndTranslation.height - translation
-                    let threshold: CGFloat = 45
 
                     withAnimation(.interactiveSpring(response: 0.28, dampingFraction: 0.82)) {
-                        if translation < -threshold || velocity < -120 {
+                        if translation <= -pullDistance {
                             top = (aktiv + 1) % liste.count
-                        } else if translation > threshold || velocity > 120 {
+                        } else if translation >= pullDistance {
                             top = (aktiv - 1 + liste.count) % liste.count
                         }
                         drag = 0
