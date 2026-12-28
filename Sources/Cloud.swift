@@ -56,6 +56,11 @@ struct CloudView: View {
     @State private var password = ""
     @State private var token: String?
     @State private var message = ""
+    @FocusState private var focusedField: Field?
+
+    private enum Field: Hashable {
+        case email, password
+    }
 
     private struct Session: Decodable {
         let access_token: String
@@ -123,8 +128,10 @@ struct CloudView: View {
                             .keyboardType(.emailAddress)
                             .textInputAutocapitalization(.never)
                             .autocorrectionDisabled()
+                            .focused($focusedField, equals: .email)
 
                         SecureField("Passwort", text: $password)
+                            .focused($focusedField, equals: .password)
 
                         Button("Anmelden") {
                             login()
@@ -146,6 +153,10 @@ struct CloudView: View {
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Fertig") { dismiss() }
+                }
+                ToolbarItemGroup(placement: .keyboard) {
+                    Spacer()
+                    Button("Fertig") { focusedField = nil }
                 }
             }
         }

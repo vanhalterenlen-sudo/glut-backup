@@ -125,14 +125,10 @@ struct SettingsView: View {
                     Spacer(minLength: 0)
                 }
             }
-            .safeAreaInset(edge: .bottom, spacing: 0) {
-                if focusedField != nil {
-                    HStack {
-                        Spacer()
-                        KeyboardDismissButton { focusedField = nil }
-                    }
-                    .padding(.horizontal, 28)
-                    .padding(.vertical, 8)
+            .toolbar {
+                ToolbarItemGroup(placement: .keyboard) {
+                    Spacer()
+                    Button("Fertig") { focusedField = nil }
                 }
             }
         }

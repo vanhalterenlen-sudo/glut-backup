@@ -181,22 +181,6 @@ struct PageTitle: View {
     }
 }
 
-struct KeyboardDismissButton: View {
-    let action: () -> Void
-
-    var body: some View {
-        Button(action: action) {
-            Image(systemName: "checkmark")
-                .font(.system(size: 16, weight: .bold))
-                .foregroundStyle(.black)
-                .frame(width: 42, height: 42)
-                .background(.orange.opacity(0.82), in: Circle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel("Tastatur schließen")
-    }
-}
-
 struct TodayView: View {
     @Environment(Store.self) private var store
     @State private var editorGoal: Goal?
@@ -335,20 +319,14 @@ struct GoalEditor: View {
                     }
                 }
             }
-            .safeAreaInset(edge: .bottom, spacing: 0) {
-                if focusedField != nil {
-                    HStack {
-                        Spacer()
-                        KeyboardDismissButton { focusedField = nil }
-                    }
-                    .padding(.horizontal, 20)
-                    .padding(.vertical, 8)
-                }
-            }
             .navigationTitle("Ziel")
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Abbrechen") { dismiss() }
+                }
+                ToolbarItemGroup(placement: .keyboard) {
+                    Spacer()
+                    Button("Fertig") { focusedField = nil }
                 }
             }
         }
