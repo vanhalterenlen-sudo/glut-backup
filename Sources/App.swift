@@ -193,8 +193,11 @@ struct TodayView: View {
 
             VStack(spacing: 0) {
                 VStack(spacing: 16) {
-                    PageTitle(title: "Heute")
-                        .padding(.top, 56)
+                    HStack(alignment: .center, spacing: 12) {
+                        PageTitle(title: "Heute")
+                        StreakBadge()
+                    }
+                    .padding(.top, 56)
 
                     GlassCard {
                         VStack(spacing: 12) {
@@ -224,6 +227,30 @@ struct TodayView: View {
         .sheet(isPresented: $showingNewGoal) {
             GoalEditor(goal: Goal(name: "", target: 100, unit: "", source: .manual))
         }
+    }
+}
+
+struct StreakBadge: View {
+    @Environment(Store.self) private var store
+    @AppStorage("streakRestDays") private var restDayValues = ""
+
+    private var restDays: Set<Int> {
+        Set(restDayValues.split(separator: ",").compactMap { Int($0) })
+    }
+
+    var body: some View {
+        HStack(spacing: 5) {
+            Image(systemName: "flame.fill")
+                .foregroundStyle(.orange)
+            Text("\(store.currentStreak(restDays: restDays))")
+                .font(.system(size: 16, weight: .bold, design: .rounded))
+                .monospacedDigit()
+                .foregroundStyle(.white)
+        }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 8)
+        .background(.white.opacity(0.12), in: Capsule())
+        .accessibilityLabel("Serie: \(store.currentStreak(restDays: restDays)) Tage")
     }
 }
 

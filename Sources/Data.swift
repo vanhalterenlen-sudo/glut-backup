@@ -104,9 +104,34 @@ final class Store {
         return progress(goal)
     }
 
-    func progress(_ goal: Goal) -> Double {
+    func progress(_ goal: Goal, _ date: Date = .now) -> Double {
         guard goal.target > 0 else { return 0 }
-        return min(max(value(goal) / goal.target, 0), 1)
+        return min(max(value(goal, date) / goal.target, 0), 1)
+    }
+
+    func currentStreak(restDays: Set<Int>, today: Date = .now) -> Int {
+        let calendar = Calendar.current
+        var date = calendar.startOfDay(for: today)
+        var streak = 0
+
+        for _ in 0..<3660 {
+            let weekday = calendar.component(.weekday, from: date)
+            if !restDays.contains(weekday) {
+                let isToday = calendar.isDate(date, inSameDayAs: today)
+                let completed = goals.contains { progress($0, date) >= 1 }
+
+                if completed {
+                    streak += 1
+                } else if !isToday {
+                    break
+                }
+            }
+
+            guard let previousDay = calendar.date(byAdding: .day, value: -1, to: date) else { break }
+            date = previousDay
+        }
+
+        return streak
     }
 
     func set(_ goal: Goal, _ newValue: Double, _ date: Date = .now) {

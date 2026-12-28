@@ -4,16 +4,37 @@ struct SettingsView: View {
     @Environment(Store.self) private var store
     @AppStorage("name") private var name = ""
     @AppStorage("weight") private var weight = ""
+    @AppStorage("streakRestDays") private var restDayValues = ""
+    @AppStorage("reminder-morning") private var morningReminder = false
+    @AppStorage("reminder-gym") private var gymReminder = false
+    @AppStorage("reminder-goals") private var goalsReminder = false
     @State private var showingGoals = false
     @State private var showingCloud = false
     @State private var showingWidgets = false
     @State private var healthRequestInProgress = false
     @State private var healthMessage: String?
+    @State private var notificationError: String?
     @FocusState private var focusedField: Field?
 
     private enum Field: Hashable {
         case name, weight
     }
+
+    private struct RestDayOption: Identifiable {
+        let label: String
+        let weekday: Int
+        var id: Int { weekday }
+    }
+
+    private let restDayOptions: [RestDayOption] = [
+        .init(label: "Mo", weekday: 2),
+        .init(label: "Di", weekday: 3),
+        .init(label: "Mi", weekday: 4),
+        .init(label: "Do", weekday: 5),
+        .init(label: "Fr", weekday: 6),
+        .init(label: "Sa", weekday: 7),
+        .init(label: "So", weekday: 1)
+    ]
 
     var body: some View {
         ZStack {
@@ -115,6 +136,71 @@ struct SettingsView: View {
                         }
                     }
 
+                    settingsSection("Streak-Ruhetage") {
+                        VStack(alignment: .leading, spacing: 10) {
+                            Text("Ruhetage werden übersprungen und brechen deine Serie nicht.")
+                                .font(.system(size: 13))
+                                .foregroundStyle(.white.opacity(0.68))
+
+                            LazyVGrid(
+                                columns: Array(repeating: GridItem(.flexible(), spacing: 6), count: 7),
+                                spacing: 6
+                            ) {
+                                ForEach(restDayOptions) { day in
+                                    let selected = restDays.contains(day.weekday)
+                                    Button {
+                                        toggleRestDay(day.weekday)
+                                    } label: {
+                                        Text(day.label)
+                                            .font(.system(size: 12, weight: .semibold))
+                                            .foregroundStyle(selected ? .black : .white.opacity(0.8))
+                                            .frame(maxWidth: .infinity)
+                                            .frame(height: 34)
+                                            .background(
+                                                selected ? Color.orange : Color.white.opacity(0.10),
+                                                in: Capsule()
+                                            )
+                                    }
+                                    .buttonStyle(.plain)
+                                    .accessibilityLabel("\(day.label), Ruhetag \(selected ? "aktiv" : "inaktiv")")
+                                }
+                            }
+                        }
+                        .padding(.vertical, 6)
+                    }
+
+                    settingsSection("Erinnerungen") {
+                        VStack(spacing: 0) {
+                            reminderToggle(
+                                "Morgenmotivation · 08:00",
+                                subtitle: "Ein freundlicher Start in den Tag.",
+                                value: $morningReminder,
+                                kind: .morning
+                            )
+                            rowDivider
+                            reminderToggle(
+                                "Gym-Erinnerung · 17:00",
+                                subtitle: "Zeit für Bewegung und Training.",
+                                value: $gymReminder,
+                                kind: .gym
+                            )
+                            rowDivider
+                            reminderToggle(
+                                "Tagesziele · 20:00",
+                                subtitle: "Ein letzter freundlicher Check-in.",
+                                value: $goalsReminder,
+                                kind: .goals
+                            )
+                        }
+                    }
+
+                    if let notificationError {
+                        Text(notificationError)
+                            .font(.footnote)
+                            .foregroundStyle(.orange.opacity(0.9))
+                            .padding(.horizontal, 20)
+                    }
+
                     if let error = store.healthError ?? store.widgetDataError {
                         Text(error)
                             .font(.footnote)
@@ -161,6 +247,64 @@ struct SettingsView: View {
             healthRequestInProgress = false
             if store.healthError == nil {
                 healthMessage = "Health-Anfrage abgeschlossen. Falls Werte fehlen, prüfe in der Health-App unter Datenzugriff & Geräte die Freigabe für Glut."
+            }
+        }
+    }
+
+    private var restDays: Set<Int> {
+        Set(restDayValues.split(separator: ",").compactMap { Int($0) })
+    }
+
+    private func toggleRestDay(_ weekday: Int) {
+        var days = restDays
+        if days.contains(weekday) {
+            days.remove(weekday)
+        } else {
+            days.insert(weekday)
+        }
+        restDayValues = days.sorted().map(String.init).joined(separator: ",")
+    }
+
+    private func reminderToggle(
+        _ title: String,
+        subtitle: String,
+        value: Binding<Bool>,
+        kind: ReminderKind
+    ) -> some View {
+        HStack(spacing: 12) {
+            VStack(alignment: .leading, spacing: 3) {
+                Text(title)
+                    .font(.system(size: 14, weight: .semibold, design: .serif))
+                Text(subtitle)
+                    .font(.system(size: 12))
+                    .foregroundStyle(.white.opacity(0.62))
+            }
+
+            Spacer(minLength: 4)
+
+            Toggle(title, isOn: value)
+                .labelsHidden()
+                .tint(.orange)
+                .fixedSize()
+                .onChange(of: value.wrappedValue) { _, enabled in
+                    Task { await updateReminder(kind, enabled: enabled, binding: value) }
+                }
+        }
+        .frame(minHeight: 58)
+    }
+
+    private func updateReminder(
+        _ kind: ReminderKind,
+        enabled: Bool,
+        binding: Binding<Bool>
+    ) async {
+        notificationError = nil
+        do {
+            try await ReminderKind.setEnabled(kind, enabled: enabled)
+        } catch {
+            notificationError = error.localizedDescription
+            if enabled {
+                binding.wrappedValue = false
             }
         }
     }

@@ -42,6 +42,10 @@ Der Timer erscheint als Live Activity mit Countdown und Fortschritt auf dem Sper
 
 Das Kalender-Widget zeigt den aktuellen Monat als Raster; abgerundete farbige Tagesfelder visualisieren den Fortschritt.
 
+## Streaks und Erinnerungen
+
+Ein Streak-Tag zählt, sobald mindestens ein Ziel erreicht ist. In den Einstellungen können wiederkehrende Ruhetage gewählt werden; diese Tage werden bei der Serie übersprungen. Optionale tägliche Mitteilungen gibt es um 08:00, 17:00 und 20:00 Uhr. Sie werden lokal von iOS geplant und benötigen die Mitteilungsfreigabe.
+
 ## Projekt erzeugen
 
 Wenn du lokal einen macOS-Rechner verwendest:
