@@ -1,0 +1,19 @@
+workflows:
+  glut:
+    name: Glut IPA
+    instance_type: mac_mini_m2
+    environment:
+      xcode: latest
+    scripts:
+      - brew install xcodegen
+      - xcodegen generate
+      - |
+        xcodebuild -project Glut.xcodeproj -scheme Glut -configuration Release \
+          -sdk iphoneos -derivedDataPath build CODE_SIGNING_ALLOWED=NO build
+      - |
+        mkdir Payload
+        cp -R build/Build/Products/Release-iphoneos/Glut.app Payload/
+        codesign -f -s - --entitlements Glut.entitlements Payload/Glut.app
+        zip -r Glut.ipa Payload
+    artifacts:
+      - Glut.ipa
