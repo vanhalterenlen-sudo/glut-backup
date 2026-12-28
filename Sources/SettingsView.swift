@@ -79,33 +79,30 @@ struct SettingsView: View {
 
                             rowDivider
 
-                            settingRow("Apple Health") {
-                                Button {
-                                    guard !healthRequestInProgress else { return }
-                                    healthRequestInProgress = true
-                                    healthMessage = nil
-                                    Task {
-                                        await store.requestHealthAccess()
-                                        healthRequestInProgress = false
-                                        if store.healthError == nil {
-                                            healthMessage = "Health-Anfrage abgeschlossen. Falls Werte fehlen, prüfe in der Health-App unter Datenzugriff & Geräte die Freigabe für Glut."
-                                        }
+                            Button(action: connectHealth) {
+                                HStack(spacing: 10) {
+                                    if healthRequestInProgress {
+                                        ProgressView()
+                                            .tint(.orange)
+                                    } else {
+                                        Image(systemName: "heart.fill")
+                                            .foregroundStyle(.orange)
                                     }
-                                } label: {
-                                    HStack(spacing: 8) {
-                                        if healthRequestInProgress {
-                                            ProgressView()
-                                                .tint(.orange)
-                                        } else {
-                                            Text(store.healthEnabled ? "Synchronisieren" : "Verbinden")
-                                                .foregroundStyle(.orange)
-                                        }
-                                    }
-                                    .font(.system(size: 14, weight: .semibold))
+
+                                    Text(store.healthEnabled
+                                         ? "Apple Health synchronisieren"
+                                         : "Mit Apple Health verbinden")
+                                        .font(.system(size: 14, weight: .semibold))
+
+                                    Spacer(minLength: 0)
                                 }
-                                .disabled(healthRequestInProgress)
-                                .accessibilityLabel("Mit Apple Health verbinden oder synchronisieren")
+                                .frame(maxWidth: .infinity, minHeight: 48)
+                                .padding(.horizontal, 16)
+                                .background(.orange.opacity(0.14), in: Capsule())
                             }
+                            .buttonStyle(.plain)
+                            .disabled(healthRequestInProgress)
+                            .accessibilityLabel("Mit Apple Health verbinden oder synchronisieren")
 
                             rowDivider
 
@@ -152,6 +149,20 @@ struct SettingsView: View {
     private var rowDivider: some View {
         Divider()
             .overlay(.white.opacity(0.12))
+    }
+
+    private func connectHealth() {
+        guard !healthRequestInProgress else { return }
+        healthRequestInProgress = true
+        healthMessage = nil
+
+        Task {
+            await store.requestHealthAccess()
+            healthRequestInProgress = false
+            if store.healthError == nil {
+                healthMessage = "Health-Anfrage abgeschlossen. Falls Werte fehlen, prüfe in der Health-App unter Datenzugriff & Geräte die Freigabe für Glut."
+            }
+        }
     }
 
     private func settingsSection<Content: View>(

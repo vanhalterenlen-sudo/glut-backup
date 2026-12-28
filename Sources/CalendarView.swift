@@ -154,24 +154,7 @@ struct CalendarView: View {
 
     private func ringColor(_ score: Double?) -> Color {
         guard let score else { return .clear }
-
-        let value = min(max(score, 0), 1)
-
-        if value < 0.5 {
-            let t = value / 0.5
-            return Color(
-                red: 0.95 + 0.05 * t,
-                green: 0.18 + 0.52 * t,
-                blue: 0.12 + 0.02 * t
-            )
-        } else {
-            let t = (value - 0.5) / 0.5
-            return Color(
-                red: 1.0 - 0.78 * t,
-                green: 0.70 + 0.16 * t,
-                blue: 0.14 + 0.20 * t
-            )
-        }
+        return ScoreRingColor.color(for: score)
     }
 
     private func monthGrid() -> [Date?] {

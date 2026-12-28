@@ -169,7 +169,7 @@ struct CalendarWidgetView: View {
 
                 Circle()
                     .trim(from: 0, to: score)
-                    .stroke(.orange, style: StrokeStyle(lineWidth: 4, lineCap: .round))
+                    .stroke(ScoreRingColor.color(for: score), style: StrokeStyle(lineWidth: 4, lineCap: .round))
                     .rotationEffect(.degrees(-90))
 
                 Text("\(calendar.component(.day, from: date))")

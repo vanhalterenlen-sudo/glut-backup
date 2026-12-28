@@ -1,4 +1,27 @@
 import Foundation
+import SwiftUI
+
+enum ScoreRingColor {
+    static func color(for score: Double) -> Color {
+        let value = min(max(score, 0), 1)
+
+        if value < 0.5 {
+            let progress = value / 0.5
+            return Color(
+                red: 0.95 + 0.05 * progress,
+                green: 0.18 + 0.52 * progress,
+                blue: 0.12 + 0.02 * progress
+            )
+        }
+
+        let progress = (value - 0.5) / 0.5
+        return Color(
+            red: 1.0 - 0.78 * progress,
+            green: 0.70 + 0.16 * progress,
+            blue: 0.14 + 0.20 * progress
+        )
+    }
+}
 
 struct WidgetSnapshot: Codable {
     var healthEnabled: Bool
