@@ -147,6 +147,8 @@ struct KachelKarte: View {
     @State private var timerActivityError: String?
     @AppStorage("timerEnde") private var ende = 0.0
     @AppStorage("timerMinuten") private var minuten = 5
+    @AppStorage("timerName") private var timerName = ""
+    @FocusState private var timerNameFocused: Bool
     private let timerNotificationID = "glut-timer-finished"
 
     var body: some View {
@@ -231,16 +233,40 @@ struct KachelKarte: View {
         TimelineView(.periodic(from: .now, by: 0.5)) { zeit in
             let rest = max(0, Int((ende - zeit.date.timeIntervalSince1970).rounded(.up)))
             let zeigen = rest > 0 ? rest : minuten * 60
-            VStack(alignment: .leading, spacing: 12) {
-                gross(String(format: "%02d:%02d", zeigen / 60, zeigen % 60))
-                HStack(spacing: 12) {
+            VStack(spacing: 0) {
+                Spacer(minLength: 0)
+                Text(String(format: "%02d:%02d", zeigen / 60, zeigen % 60))
+                    .font(.system(size: 68, weight: .bold, design: .rounded))
+                    .monospacedDigit()
+                    .minimumScaleFactor(0.65)
+                    .lineLimit(1)
+                    .frame(maxWidth: .infinity)
+                Spacer(minLength: 0)
+
+                HStack(spacing: 10) {
                     if rest == 0 {
-                        Menu("Dauer") {
+                        Menu {
                             ForEach([1, 3, 5, 10, 15, 20, 30, 45, 60], id: \.self) { m in
                                 Button("\(m) Min.") { minuten = m }
                             }
+                        } label: {
+                            Label("\(minuten) Min.", systemImage: "clock")
+                                .lineLimit(1)
                         }
                     }
+
+                    Spacer(minLength: 4)
+
+                    TextField("Timername", text: $timerName)
+                        .font(.system(size: 14, weight: .medium))
+                        .multilineTextAlignment(.trailing)
+                        .textInputAutocapitalization(.words)
+                        .submitLabel(.done)
+                        .focused($timerNameFocused)
+                        .onSubmit { timerNameFocused = false }
+                        .frame(maxWidth: 88)
+                        .accessibilityLabel("Timername")
+
                     Button {
                         if rest > 0 {
                             stopTimer()
@@ -263,6 +289,12 @@ struct KachelKarte: View {
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
             .sensoryFeedback(.success, trigger: rest == 0 && ende > 0)
+            .toolbar {
+                ToolbarItemGroup(placement: .keyboard) {
+                    Spacer()
+                    Button("Fertig") { timerNameFocused = false }
+                }
+            }
             .onChange(of: rest) { _, newValue in
                 if newValue == 0 && ende > 0 {
                     ende = 0
@@ -293,7 +325,8 @@ struct KachelKarte: View {
 
             do {
                 await endTimerActivities()
-                let attributes = TimerActivityAttributes(timerName: "Timer")
+                let cleanName = timerName.trimmingCharacters(in: .whitespacesAndNewlines)
+                let attributes = TimerActivityAttributes(timerName: cleanName.isEmpty ? "Timer" : cleanName)
                 let content = ActivityContent(
                     state: TimerActivityAttributes.ContentState(startedAt: startedAt, endDate: endDate),
                     staleDate: endDate
@@ -342,8 +375,9 @@ struct KachelKarte: View {
             guard abs(ende - endDate.timeIntervalSince1970) < 1 else { return }
 
             let content = UNMutableNotificationContent()
-            content.title = "Timer abgelaufen"
-            content.body = "Dein Glut-Timer ist beendet."
+            let cleanName = timerName.trimmingCharacters(in: .whitespacesAndNewlines)
+            content.title = cleanName.isEmpty ? "Timer abgelaufen" : "\(cleanName) ist abgelaufen"
+            content.body = "Dein Timer ist beendet."
             content.sound = .default
 
             let interval = max(1, endDate.timeIntervalSinceNow)

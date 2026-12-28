@@ -155,6 +155,8 @@ final class Store {
     }
 
     func requestHealthAccess() async {
+        healthError = nil
+
         guard HKHealthStore.isHealthDataAvailable() else {
             healthError = "Apple Health ist auf diesem Gerät nicht verfügbar."
             return
@@ -230,12 +232,12 @@ final class Store {
 
     func publishWidgetData() {
         let calendar = Calendar.current
-        var monthScores: [String: Double] = [:]
-        if let interval = calendar.dateInterval(of: .month, for: .now) {
+        var weekScores: [String: Double] = [:]
+        if let interval = calendar.dateInterval(of: .weekOfYear, for: .now) {
             var date = interval.start
-            while date < min(interval.end, .now) {
+            while date < interval.end {
                 if let score = score(date) {
-                    monthScores[String(calendar.component(.day, from: date))] = score
+                    weekScores[dayKey(date)] = score
                 }
                 date = calendar.date(byAdding: .day, value: 1, to: date) ?? interval.end
             }
@@ -246,7 +248,7 @@ final class Store {
             stepsRemaining: remaining(for: .steps),
             caloriesRemaining: remaining(for: .kcal),
             sleepSeconds: widgetSleepSeconds,
-            monthScores: monthScores,
+            weekScores: weekScores,
             updatedAt: .now
         )
 

@@ -38,7 +38,9 @@ XcodeGen baut zusätzlich die WidgetKit-Erweiterung `GlutWidgets`. Sie stellt ge
 
 Für eine signierte iPhone-Installation muss diese App Group im Apple Developer Account für die App- und Widget-Bundle-ID aktiviert und in den jeweiligen Provisioning Profiles enthalten sein. Timer-Mitteilungen und Live Activities müssen außerdem in iOS erlaubt sein. Auf Geräten mit Dynamic Island kann iOS die Timer-Live-Activity dort zusätzlich zum Sperrbildschirm anzeigen.
 
-Der Timer erscheint als Live Activity mit Countdown auf dem Sperrbildschirm. Beim Ablauf plant die App eine Mitteilung mit Standardsignal; ob iOS den Bildschirm einschaltet oder vibriert, hängt von Mitteilungs-, Fokus- und Geräteeinstellungen ab. iOS bietet Drittanbieter-Apps keine API, um den systemeigenen Clock-Timer zu starten oder die Dynamic Island auf unterstützten Geräten gezielt auszublenden.
+Der Timer erscheint als Live Activity mit Countdown und Fortschritt auf dem Sperrbildschirm; die Dynamic-Island-Bereiche bleiben leer. iOS kann Systemanzeigen trotzdem selbst steuern. Beim Ablauf plant die App eine Mitteilung mit Standardsignal; ob iOS den Bildschirm einschaltet oder vibriert, hängt von Mitteilungs-, Fokus- und Geräteeinstellungen ab. Drittanbieter-Apps können den systemeigenen Clock-Timer nicht starten.
+
+Das Kalender-Widget zeigt die aktuelle Woche; die Kreise visualisieren den Tagesfortschritt.
 
 ## Projekt erzeugen
 

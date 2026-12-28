@@ -14,6 +14,8 @@
     <string>1.0</string>
     <key>CFBundleVersion</key>
     <string>1</string>
+    <key>NSHealthShareUsageDescription</key>
+    <string>Glut liest Schritte, aktive Kalorien, Trainingsminuten, Laufstrecke und Schlaf, damit deine Tagesziele automatisch aktualisiert werden.</string>
     <key>NSSupportsLiveActivities</key>
     <true/>
     <key>UILaunchScreen</key>

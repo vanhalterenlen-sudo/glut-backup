@@ -40,7 +40,7 @@ targets:
     type: app-extension
     platform: iOS
     sources:
-      - WidgetExtension
+      - WidgetExtension/GlutWidgets.swift
       - Shared/WidgetSnapshot.swift
       - Shared/TimerActivityAttributes.swift
     info:

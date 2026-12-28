@@ -132,76 +132,65 @@ struct SleepWidgetView: View {
 
 struct CalendarWidgetView: View {
     let entry: GlutWidgetEntry
-    @Environment(\.widgetFamily) private var family
-
-    private let weekdays = ["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"]
-    private let columns = Array(repeating: GridItem(.flexible(), spacing: 1), count: 7)
-    private var dayCellHeight: CGFloat { family == .systemMedium ? 12 : 20 }
 
     var body: some View {
-        let days = monthDays(for: entry.date)
-        let month = Calendar.current.dateInterval(of: .month, for: entry.date)
+        let week = weekDates(for: entry.date)
 
-        VStack(alignment: .leading, spacing: 8) {
-            Text(month?.start.formatted(.dateTime.month(.wide).year()) ?? "Kalender")
+        VStack(alignment: .leading, spacing: 10) {
+            Text("Diese Woche")
                 .font(.headline.weight(.semibold))
                 .foregroundStyle(.white)
 
-            LazyVGrid(columns: columns, spacing: 2) {
-                ForEach(weekdays, id: \.self) { day in
-                    Text(day)
-                        .font(.system(size: 9, weight: .semibold))
-                        .foregroundStyle(.white.opacity(0.55))
+            HStack(spacing: 0) {
+                ForEach(week, id: \.self) { date in
+                    weekDay(date)
                         .frame(maxWidth: .infinity)
-                }
-
-                ForEach(days.indices, id: \.self) { index in
-                    if let day = days[index] {
-                        let score = entry.snapshot.monthScores[String(day)] ?? 0
-                        Text("\(day)")
-                            .font(.system(
-                                size: family == .systemMedium ? 8 : 12,
-                                weight: day == Calendar.current.component(.day, from: entry.date) ? .bold : .regular
-                            ))
-                            .foregroundStyle(.white)
-                            .frame(maxWidth: .infinity)
-                            .frame(height: dayCellHeight)
-                            .background {
-                                Circle()
-                                    .fill(.orange.opacity(score > 0 ? max(0.2, score) : 0))
-                            }
-                            .overlay {
-                                Circle()
-                                    .stroke(
-                                        day == Calendar.current.component(.day, from: entry.date)
-                                            ? .white.opacity(0.8)
-                                            : .clear,
-                                        lineWidth: 1
-                                    )
-                            }
-                    } else {
-                        Color.clear.frame(height: dayCellHeight)
-                    }
                 }
             }
         }
-        .padding(family == .systemMedium ? 8 : 16)
+        .padding()
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .containerBackground(Color(red: 0.10, green: 0.10, blue: 0.12), for: .widget)
     }
 
-    private func monthDays(for date: Date) -> [Int?] {
+    private func weekDay(_ date: Date) -> some View {
         let calendar = Calendar.current
-        guard
-            let interval = calendar.dateInterval(of: .month, for: date),
-            let dayRange = calendar.range(of: .day, in: .month, for: date)
-        else {
-            return []
-        }
+        let isToday = calendar.isDateInToday(date)
+        let score = entry.snapshot.weekScores[dayKey(date)] ?? 0
 
-        let weekday = calendar.component(.weekday, from: interval.start)
-        let mondayOffset = (weekday + 5) % 7
-        return Array(repeating: nil, count: mondayOffset) + dayRange.map { Optional($0) }
+        return VStack(spacing: 6) {
+            Text(date.formatted(.dateTime.weekday(.narrow)))
+                .font(.system(size: 11, weight: .semibold))
+                .foregroundStyle(.white.opacity(0.62))
+
+            ZStack {
+                Circle()
+                    .stroke(.white.opacity(0.14), lineWidth: 4)
+
+                Circle()
+                    .trim(from: 0, to: score)
+                    .stroke(.orange, style: StrokeStyle(lineWidth: 4, lineCap: .round))
+                    .rotationEffect(.degrees(-90))
+
+                Text("\(calendar.component(.day, from: date))")
+                    .font(.system(size: 13, weight: isToday ? .bold : .medium, design: .rounded))
+                    .foregroundStyle(.white)
+            }
+            .frame(width: 38, height: 38)
+            .overlay {
+                Circle()
+                    .stroke(isToday ? .white.opacity(0.7) : .clear, lineWidth: 1)
+            }
+        }
+    }
+
+    private func weekDates(for date: Date) -> [Date] {
+        let calendar = Calendar.current
+        guard let interval = calendar.dateInterval(of: .weekOfYear, for: date) else { return [] }
+
+        return (0..<7).compactMap { offset in
+            calendar.date(byAdding: .day, value: offset, to: interval.start)
+        }
     }
 }
 
@@ -210,7 +199,7 @@ struct GlutTimerLiveActivity: Widget {
         ActivityConfiguration(for: TimerActivityAttributes.self) { context in
             VStack(alignment: .leading, spacing: 12) {
                 HStack {
-                    Label("Timer", systemImage: "timer")
+                    Label(context.attributes.timerName, systemImage: "timer")
                         .font(.headline)
                     Spacer()
                     Text(context.state.endDate, style: .timer)
@@ -228,22 +217,18 @@ struct GlutTimerLiveActivity: Widget {
             .padding(.vertical, 16)
             .activityBackgroundTint(Color(red: 0.10, green: 0.10, blue: 0.12))
             .activitySystemActionForegroundColor(.orange)
-        } dynamicIsland: { context in
+        } dynamicIsland: { _ in
             DynamicIsland {
                 DynamicIslandExpandedRegion(.leading) {
-                    Label("Timer", systemImage: "timer")
-                        .font(.headline)
+                    EmptyView()
                 }
             } compactLeading: {
-                Image(systemName: "timer")
-                    .foregroundStyle(.orange)
+                EmptyView()
             } compactTrailing: {
                 EmptyView()
             } minimal: {
-                Image(systemName: "timer")
-                    .foregroundStyle(.orange)
+                EmptyView()
             }
-            .keylineTint(.orange)
         }
     }
 }

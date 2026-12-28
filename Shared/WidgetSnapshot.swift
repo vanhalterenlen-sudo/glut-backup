@@ -5,7 +5,7 @@ struct WidgetSnapshot: Codable {
     var stepsRemaining: Double
     var caloriesRemaining: Double
     var sleepSeconds: TimeInterval
-    var monthScores: [String: Double]
+    var weekScores: [String: Double]
     var updatedAt: Date
 
     static let empty = WidgetSnapshot(
@@ -13,7 +13,7 @@ struct WidgetSnapshot: Codable {
         stepsRemaining: 0,
         caloriesRemaining: 0,
         sleepSeconds: 0,
-        monthScores: [:],
+        weekScores: [:],
         updatedAt: .now
     )
 }

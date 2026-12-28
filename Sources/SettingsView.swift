@@ -7,6 +7,8 @@ struct SettingsView: View {
     @State private var showingGoals = false
     @State private var showingCloud = false
     @State private var showingWidgets = false
+    @State private var healthRequestInProgress = false
+    @State private var healthMessage: String?
     @FocusState private var focusedField: Field?
 
     private enum Field: Hashable {
@@ -18,113 +20,120 @@ struct SettingsView: View {
             AppBackground()
                 .sheet(isPresented: $showingWidgets) { KachelAuswahl() }
 
-            GeometryReader { geometry in
-                VStack {
-                    Spacer(minLength: 0)
+            ScrollView(showsIndicators: false) {
+                VStack(alignment: .leading, spacing: 12) {
+                    PageTitle(title: "Einstellungen")
+                        .padding(.top, 12)
 
-                    ScrollView(showsIndicators: false) {
-                        GlassCard {
-                            VStack(alignment: .leading, spacing: 12) {
-                                PageTitle(title: "Einstellungen")
+                    settingsSection("Profil") {
+                        VStack(spacing: 0) {
+                            settingRow("Name") {
+                                TextField("Name", text: $name)
+                                    .multilineTextAlignment(.trailing)
+                                    .foregroundStyle(.white)
+                                    .focused($focusedField, equals: .name)
+                            }
 
-                                settingsSection("Profil") {
-                                    VStack(spacing: 0) {
-                                        settingRow("Name") {
-                                            TextField("Name", text: $name)
-                                                .multilineTextAlignment(.trailing)
-                                                .foregroundStyle(.white)
-                                                .focused($focusedField, equals: .name)
-                                        }
+                            rowDivider
 
-                                        rowDivider
-
-                                        settingRow("Gewicht") {
-                                            HStack(spacing: 4) {
-                                                TextField("0", text: $weight)
-                                                    .keyboardType(.decimalPad)
-                                                    .multilineTextAlignment(.trailing)
-                                                    .foregroundStyle(.white)
-                                                    .focused($focusedField, equals: .weight)
-                                                Text("kg")
-                                                    .foregroundStyle(.white.opacity(0.65))
-                                            }
-                                        }
-                                    }
-                                }
-
-                                settingsSection("Ziele") {
-                                    VStack(spacing: 0) {
-                                        goalRow("Kalorien", source: .kcal)
-                                        rowDivider
-                                        goalRow("Schritte", source: .steps)
-                                        rowDivider
-                                        goalRow("Ausdauer", source: .minutes)
-                                        rowDivider
-
-                                        Button {
-                                            showingGoals = true
-                                        } label: {
-                                            settingRowLabel("Eigenes Ziel", symbol: "plus")
-                                        }
-                                        .buttonStyle(.plain)
-                                    }
-                                }
-
-                                settingsSection("Verbindungen") {
-                                    VStack(spacing: 0) {
-                                        Button {
-                                            showingWidgets = true
-                                        } label: {
-                                            settingRowLabel("Widgets", symbol: "chevron.right")
-                                        }
-                                        .buttonStyle(.plain)
-
-                                        rowDivider
-
-                                        settingRow("Apple Health") {
-                                            Toggle("Apple Health", isOn: Binding(
-                                                get: { store.healthEnabled },
-                                                set: { enabled in
-                                                    if enabled {
-                                                        Task { await store.requestHealthAccess() }
-                                                    } else {
-                                                        store.healthEnabled = false
-                                                        store.healthError = nil
-                                                    }
-                                                }
-                                            ))
-                                            .labelsHidden()
-                                            .tint(.orange)
-                                            .fixedSize()
-                                        }
-
-                                        rowDivider
-
-                                        Button {
-                                            showingCloud = true
-                                        } label: {
-                                            settingRowLabel("Supabase", symbol: "chevron.right")
-                                        }
-                                        .buttonStyle(.plain)
-                                    }
-                                }
-
-                                if let error = store.healthError ?? store.widgetDataError {
-                                    Text(error)
-                                        .font(.footnote)
-                                        .foregroundStyle(.white.opacity(0.75))
-                                        .padding(.horizontal, 20)
+                            settingRow("Gewicht") {
+                                HStack(spacing: 4) {
+                                    TextField("0", text: $weight)
+                                        .keyboardType(.decimalPad)
+                                        .multilineTextAlignment(.trailing)
+                                        .foregroundStyle(.white)
+                                        .focused($focusedField, equals: .weight)
+                                    Text("kg")
+                                        .foregroundStyle(.white.opacity(0.65))
                                 }
                             }
                         }
-                        .padding(.horizontal, 8)
                     }
-                    .frame(height: min(351, geometry.size.height))
-                    .padding(.bottom, AppLayout.settingsToBottomBarGap)
 
-                    Spacer(minLength: 0)
+                    settingsSection("Ziele") {
+                        VStack(spacing: 0) {
+                            goalRow("Kalorien", source: .kcal)
+                            rowDivider
+                            goalRow("Schritte", source: .steps)
+                            rowDivider
+                            goalRow("Ausdauer", source: .minutes)
+                            rowDivider
+
+                            Button {
+                                showingGoals = true
+                            } label: {
+                                settingRowLabel("Eigenes Ziel", symbol: "plus")
+                            }
+                            .buttonStyle(.plain)
+                        }
+                    }
+
+                    settingsSection("Verbindungen") {
+                        VStack(spacing: 0) {
+                            Button {
+                                showingWidgets = true
+                            } label: {
+                                settingRowLabel("Widgets", symbol: "chevron.right")
+                            }
+                            .buttonStyle(.plain)
+
+                            rowDivider
+
+                            settingRow("Apple Health") {
+                                Button {
+                                    guard !healthRequestInProgress else { return }
+                                    healthRequestInProgress = true
+                                    healthMessage = nil
+                                    Task {
+                                        await store.requestHealthAccess()
+                                        healthRequestInProgress = false
+                                        if store.healthError == nil {
+                                            healthMessage = "Health-Anfrage abgeschlossen. Falls Werte fehlen, prüfe in der Health-App unter Datenzugriff & Geräte die Freigabe für Glut."
+                                        }
+                                    }
+                                } label: {
+                                    HStack(spacing: 8) {
+                                        if healthRequestInProgress {
+                                            ProgressView()
+                                                .tint(.orange)
+                                        } else {
+                                            Text(store.healthEnabled ? "Synchronisieren" : "Verbinden")
+                                                .foregroundStyle(.orange)
+                                        }
+                                    }
+                                    .font(.system(size: 14, weight: .semibold))
+                                }
+                                .disabled(healthRequestInProgress)
+                                .accessibilityLabel("Mit Apple Health verbinden oder synchronisieren")
+                            }
+
+                            rowDivider
+
+                            Button {
+                                showingCloud = true
+                            } label: {
+                                settingRowLabel("Supabase", symbol: "chevron.right")
+                            }
+                            .buttonStyle(.plain)
+                        }
+                    }
+
+                    if let error = store.healthError ?? store.widgetDataError {
+                        Text(error)
+                            .font(.footnote)
+                            .foregroundStyle(.orange.opacity(0.9))
+                            .padding(.horizontal, 20)
+                    } else if let healthMessage {
+                        Text(healthMessage)
+                            .font(.footnote)
+                            .foregroundStyle(.white.opacity(0.72))
+                            .padding(.horizontal, 20)
+                    }
                 }
+                .padding(.horizontal, 28)
+                .padding(.bottom, AppLayout.settingsBottomInset)
             }
+            .scrollDisabled(false)
             .toolbar {
                 ToolbarItemGroup(placement: .keyboard) {
                     Spacer()
