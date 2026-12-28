@@ -40,7 +40,6 @@ struct RootView: View {
             }
         }
         .ignoresSafeArea(edges: .bottom)
-        .scrollDisabled(true)
         .task {
             if !healthConnectionPromptShown && !store.healthEnabled {
                 healthConnectionPromptShown = true
@@ -84,8 +83,8 @@ struct BottomBar: View {
         .padding(6)
         .frame(height: AppLayout.bottomBarHeight)
         .background(.black.opacity(0.35))
-        .overlay(RoundedRectangle(cornerRadius: 34).stroke(.white.opacity(0.35)))
-        .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 34))
+        .overlay(RoundedRectangle(cornerRadius: 34).stroke(.white.opacity(0.20)))
+        .clipShape(RoundedRectangle(cornerRadius: 34))
     }
 
     private func item(_ tab: AppTab, _ symbol: String) -> some View {

@@ -41,7 +41,7 @@ struct SettingsView: View {
             AppBackground()
                 .sheet(isPresented: $showingWidgets) { KachelAuswahl() }
 
-            ScrollView(showsIndicators: false) {
+            ScrollView(.vertical, showsIndicators: false) {
                 VStack(alignment: .leading, spacing: 12) {
                     PageTitle(title: "Einstellungen")
                         .padding(.top, 12)
