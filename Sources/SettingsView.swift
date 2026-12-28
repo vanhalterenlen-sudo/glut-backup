@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 struct SettingsView: View {
     @Environment(Store.self) private var store
@@ -124,6 +125,28 @@ struct SettingsView: View {
                             .buttonStyle(.plain)
                             .disabled(healthRequestInProgress)
                             .accessibilityLabel("Mit Apple Health verbinden oder synchronisieren")
+
+                            rowDivider
+
+                            HStack(spacing: 10) {
+                                Button("Glut-Berechtigungen prüfen") {
+                                    if let url = URL(string: UIApplication.openSettingsURLString) {
+                                        UIApplication.shared.open(url)
+                                    }
+                                }
+                                .foregroundStyle(.orange)
+
+                                Spacer()
+
+                                Button("Health öffnen") {
+                                    if let url = URL(string: "x-apple-health://") {
+                                        UIApplication.shared.open(url)
+                                    }
+                                }
+                                .foregroundStyle(.white.opacity(0.88))
+                            }
+                            .font(.system(size: 13, weight: .semibold))
+                            .frame(minHeight: 44)
 
                             rowDivider
 

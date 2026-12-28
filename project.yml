@@ -19,6 +19,7 @@ targets:
         UILaunchScreen: {}
         NSSupportsLiveActivities: true
         NSHealthShareUsageDescription: "Glut liest Schritte, aktive Kalorien, Trainingsminuten, Laufstrecke und Schlaf, damit deine Tagesziele automatisch aktualisiert werden."
+        NSHealthUpdateUsageDescription: "Glut verwendet Apple Health zum Lesen deiner Gesundheitsdaten."
     entitlements:
       path: Glut.entitlements
       properties:

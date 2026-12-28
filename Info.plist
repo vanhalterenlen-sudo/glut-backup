@@ -16,6 +16,8 @@
     <string>1</string>
     <key>NSHealthShareUsageDescription</key>
     <string>Glut liest Schritte, aktive Kalorien, Trainingsminuten, Laufstrecke und Schlaf, damit deine Tagesziele automatisch aktualisiert werden.</string>
+    <key>NSHealthUpdateUsageDescription</key>
+    <string>Glut verwendet Apple Health zum Lesen deiner Gesundheitsdaten.</string>
     <key>NSSupportsLiveActivities</key>
     <true/>
     <key>UILaunchScreen</key>

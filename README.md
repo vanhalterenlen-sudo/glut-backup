@@ -32,6 +32,8 @@ Die App liest:
 
 Die Berechtigung wird beim ersten Start angeboten und kann später in den Einstellungen aktiviert werden.
 
+Für Apple Health wird kein API-Key benötigt. Die App benötigt die HealthKit-Berechtigung und eine gültige Signierung für iOS. Die vorhandenen GitHub/Codemagic-Builds erzeugen derzeit eine unsignierte/Ad-hoc-IPA, in der HealthKit unter Umständen nicht freigeschaltet ist. Für Health-Zugriff muss die App mit einem Apple-Developer-Profil, HealthKit-Capability und App-ID signiert auf dem iPhone installiert werden.
+
 ## Home-Bildschirm-Widgets und Timer
 
 XcodeGen baut zusätzlich die WidgetKit-Erweiterung `GlutWidgets`. Sie stellt getrennte Widgets für Kalender, Tagesziele und Schlaf sowie eine Live Activity für den Timer bereit. Die Widgets teilen ihren Datenstand über die App Group `group.de.glut.fitness`.
