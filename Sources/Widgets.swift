@@ -18,7 +18,7 @@ struct WidgetStack: View {
     @State private var drag: CGFloat = 0
     @State private var auswaehlen = false
 
-    private let cardHeight: CGFloat = 260
+    private let cardHeight: CGFloat = 300
 
     var body: some View {
         let liste = kacheln(auswahl)
@@ -54,8 +54,8 @@ struct WidgetStack: View {
                 }
             }
         }
-        .padding(.trailing, 22)
         .frame(height: cardHeight)
+        .frame(maxWidth: .infinity)
         .overlay {
             if !liste.isEmpty {
                 HStack(spacing: 12) {
@@ -162,7 +162,7 @@ struct KachelKarte: View {
                     gesundheit
                 }
             }
-            .frame(height: 206)
+            .frame(height: 246)
         }
         .foregroundStyle(.white)
         .task(id: "\(store.healthEnabled) \(phase == .active)") {

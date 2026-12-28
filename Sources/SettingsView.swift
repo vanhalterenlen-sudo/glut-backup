@@ -14,7 +14,7 @@ struct SettingsView: View {
                 .sheet(isPresented: $showingWidgets) { KachelAuswahl() }
 
             ScrollView(showsIndicators: false) {
-                VStack(alignment: .leading, spacing: 18) {
+                VStack(alignment: .leading, spacing: 12) {
                     PageTitle(title: "Einstellungen")
                         .padding(.top, 12)
 
@@ -105,7 +105,7 @@ struct SettingsView: View {
                     }
                 }
                 .padding(.horizontal, 28)
-                .padding(.bottom, 132)
+                .padding(.bottom, 112)
             }
             .scrollDisabled(false)
         }
@@ -126,7 +126,7 @@ struct SettingsView: View {
         _ title: String,
         @ViewBuilder content: () -> Content
     ) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: 6) {
             Text(title)
                 .font(.system(size: 14, weight: .semibold, design: .serif))
                 .foregroundStyle(.white.opacity(0.72))
@@ -149,7 +149,7 @@ struct SettingsView: View {
                 .frame(maxWidth: 150, alignment: .trailing)
         }
         .font(.system(size: 16, weight: .bold, design: .serif))
-        .frame(minHeight: 50)
+        .frame(minHeight: 46)
     }
 
     private func settingRowLabel(_ title: String, symbol: String) -> some View {
@@ -161,7 +161,7 @@ struct SettingsView: View {
                 .foregroundStyle(.white.opacity(0.72))
         }
         .font(.system(size: 16, weight: .bold, design: .serif))
-        .frame(minHeight: 50)
+        .frame(minHeight: 46)
     }
 
     private func goalRow(_ title: String, source: Source) -> some View {
@@ -172,7 +172,7 @@ struct SettingsView: View {
                 .foregroundStyle(.white.opacity(0.9))
         }
         .font(.system(size: 16, weight: .bold, design: .serif))
-        .frame(minHeight: 50)
+        .frame(minHeight: 46)
     }
 
     private func goalValue(_ source: Source) -> String {
