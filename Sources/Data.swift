@@ -232,12 +232,12 @@ final class Store {
 
     func publishWidgetData() {
         let calendar = Calendar.current
-        var weekScores: [String: Double] = [:]
-        if let interval = calendar.dateInterval(of: .weekOfYear, for: .now) {
+        var monthScores: [String: Double] = [:]
+        if let interval = calendar.dateInterval(of: .month, for: .now) {
             var date = interval.start
-            while date < interval.end {
+            while date < min(interval.end, .now) {
                 if let score = score(date) {
-                    weekScores[dayKey(date)] = score
+                    monthScores[dayKey(date)] = score
                 }
                 date = calendar.date(byAdding: .day, value: 1, to: date) ?? interval.end
             }
@@ -248,7 +248,7 @@ final class Store {
             stepsRemaining: remaining(for: .steps),
             caloriesRemaining: remaining(for: .kcal),
             sleepSeconds: widgetSleepSeconds,
-            weekScores: weekScores,
+            monthScores: monthScores,
             updatedAt: .now
         )
 

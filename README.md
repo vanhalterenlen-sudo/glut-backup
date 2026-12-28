@@ -40,7 +40,7 @@ Für eine signierte iPhone-Installation muss diese App Group im Apple Developer 
 
 Der Timer erscheint als Live Activity mit Countdown und Fortschritt auf dem Sperrbildschirm; die Dynamic-Island-Bereiche bleiben leer. iOS kann Systemanzeigen trotzdem selbst steuern. Beim Ablauf plant die App eine Mitteilung mit Standardsignal; ob iOS den Bildschirm einschaltet oder vibriert, hängt von Mitteilungs-, Fokus- und Geräteeinstellungen ab. Drittanbieter-Apps können den systemeigenen Clock-Timer nicht starten.
 
-Das Kalender-Widget zeigt die aktuelle Woche; die Kreise visualisieren den Tagesfortschritt.
+Das Kalender-Widget zeigt den aktuellen Monat als Raster; abgerundete farbige Tagesfelder visualisieren den Fortschritt.
 
 ## Projekt erzeugen
 

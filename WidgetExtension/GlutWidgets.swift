@@ -50,8 +50,8 @@ struct GlutCalendarWidget: Widget {
             CalendarWidgetView(entry: entry)
         }
         .configurationDisplayName("Kalender")
-        .description("Der aktuelle Monat mit deinen Tageswerten.")
-        .supportedFamilies([.systemMedium, .systemLarge])
+        .description("Der aktuelle Monat mit farbigen Tagen nach deinem Fortschritt.")
+        .supportedFamilies([.systemLarge])
     }
 }
 
@@ -132,19 +132,28 @@ struct SleepWidgetView: View {
 
 struct CalendarWidgetView: View {
     let entry: GlutWidgetEntry
+    @Environment(\.widgetFamily) private var family
+
+    private let columns = Array(repeating: GridItem(.flexible(), spacing: 4), count: 7)
 
     var body: some View {
-        let week = weekDates(for: entry.date)
+        let days = monthDays(for: entry.date)
+        let month = Calendar.current.dateInterval(of: .month, for: entry.date)
+        let tileSize: CGFloat = family == .systemLarge ? 34 : 24
 
-        VStack(alignment: .leading, spacing: 10) {
-            Text("Diese Woche")
-                .font(.headline.weight(.semibold))
+        VStack(alignment: .leading, spacing: 16) {
+            Text(month?.start.formatted(.dateTime.month(.wide)) ?? "Kalender")
+                .font(.system(size: 30, weight: .bold, design: .rounded))
                 .foregroundStyle(.white)
 
-            HStack(spacing: 0) {
-                ForEach(week, id: \.self) { date in
-                    weekDay(date)
-                        .frame(maxWidth: .infinity)
+            LazyVGrid(columns: columns, alignment: .leading, spacing: 8) {
+                ForEach(days.indices, id: \.self) { index in
+                    if let date = days[index] {
+                        dayTile(date, size: tileSize)
+                    } else {
+                        Color.clear
+                            .frame(height: tileSize)
+                    }
                 }
             }
         }
@@ -153,44 +162,45 @@ struct CalendarWidgetView: View {
         .containerBackground(Color(red: 0.10, green: 0.10, blue: 0.12), for: .widget)
     }
 
-    private func weekDay(_ date: Date) -> some View {
+    private func dayTile(_ date: Date, size: CGFloat) -> some View {
         let calendar = Calendar.current
         let isToday = calendar.isDateInToday(date)
-        let score = entry.snapshot.weekScores[dayKey(date)] ?? 0
+        let score = entry.snapshot.monthScores[dayKey(date)]
 
-        return VStack(spacing: 6) {
-            Text(date.formatted(.dateTime.weekday(.narrow)))
-                .font(.system(size: 11, weight: .semibold))
-                .foregroundStyle(.white.opacity(0.62))
-
-            ZStack {
-                Circle()
-                    .stroke(.white.opacity(0.14), lineWidth: 4)
-
-                Circle()
-                    .trim(from: 0, to: score)
-                    .stroke(ScoreRingColor.color(for: score), style: StrokeStyle(lineWidth: 4, lineCap: .round))
-                    .rotationEffect(.degrees(-90))
-
-                Text("\(calendar.component(.day, from: date))")
-                    .font(.system(size: 13, weight: isToday ? .bold : .medium, design: .rounded))
-                    .foregroundStyle(.white)
+        return Text("\(calendar.component(.day, from: date))")
+            .font(.system(size: size == 34 ? 16 : 12, weight: isToday ? .bold : .medium, design: .rounded))
+            .foregroundStyle(.white)
+            .frame(maxWidth: .infinity)
+            .frame(height: size)
+            .background {
+                RoundedRectangle(cornerRadius: 7)
+                    .fill(score.map { ScoreRingColor.color(for: $0).opacity(0.9) } ?? .clear)
             }
-            .frame(width: 38, height: 38)
             .overlay {
-                Circle()
-                    .stroke(isToday ? .white.opacity(0.7) : .clear, lineWidth: 1)
+                RoundedRectangle(cornerRadius: 7)
+                    .stroke(isToday ? .white.opacity(0.9) : .clear, lineWidth: 1.5)
             }
-        }
     }
 
-    private func weekDates(for date: Date) -> [Date] {
+    private func monthDays(for date: Date) -> [Date?] {
         let calendar = Calendar.current
-        guard let interval = calendar.dateInterval(of: .weekOfYear, for: date) else { return [] }
-
-        return (0..<7).compactMap { offset in
-            calendar.date(byAdding: .day, value: offset, to: interval.start)
+        guard
+            let interval = calendar.dateInterval(of: .month, for: date),
+            let firstWeek = calendar.dateInterval(of: .weekOfYear, for: interval.start),
+            let lastDay = calendar.date(byAdding: .day, value: -1, to: interval.end),
+            let lastWeek = calendar.dateInterval(of: .weekOfYear, for: lastDay)
+        else {
+            return []
         }
+
+        var dates: [Date?] = []
+        var current = firstWeek.start
+        while current < lastWeek.end {
+            dates.append(current >= interval.start && current < interval.end ? current : nil)
+            current = calendar.date(byAdding: .day, value: 1, to: current) ?? lastWeek.end
+        }
+
+        return dates
     }
 }
 

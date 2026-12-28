@@ -92,18 +92,15 @@ struct CalendarView: View {
                 .foregroundStyle(.white)
                 .frame(width: 34, height: 34)
                 .background {
-                    Circle()
-                        .fill(.white.opacity(isSelected ? 0.10 : 0))
+                    RoundedRectangle(cornerRadius: 8)
+                        .fill(score.map { ScoreRingColor.color(for: $0).opacity(0.9) }
+                            ?? .white.opacity(isSelected ? 0.10 : 0))
                 }
                 .overlay {
-                    Circle()
-                        .stroke(ringColor(score), lineWidth: score == nil ? 0 : 3)
-                }
-                .overlay {
-                    Circle()
+                    RoundedRectangle(cornerRadius: 8)
                         .stroke(
-                            isToday ? .white.opacity(0.95) : .clear,
-                            lineWidth: isToday ? 1 : 0
+                            isToday || isSelected ? .white.opacity(isToday ? 0.95 : 0.55) : .clear,
+                            lineWidth: isToday ? 1.5 : 1
                         )
                 }
         }
