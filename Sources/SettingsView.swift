@@ -14,111 +14,109 @@ struct SettingsView: View {
                 .sheet(isPresented: $showingWidgets) { KachelAuswahl() }
 
             VStack(alignment: .leading, spacing: 14) {
-                    PageTitle(title: "Einstellungen")
-                        .padding(.top, 56)
+                PageTitle(title: "Einstellungen")
+                    .padding(.top, 56)
 
-                    Text("Profil")
-                        .font(.system(size: 16, weight: .bold, design: .serif))
-                        .padding(.leading, 20)
+                Text("Profil")
+                    .font(.system(size: 16, weight: .bold, design: .serif))
+                    .padding(.leading, 20)
 
-                    GlassCard {
-                        VStack(spacing: 0) {
-                            settingRow("Name", value: name.isEmpty ? "–" : name) {
-                                TextField("Name", text: $name)
-                                    .multilineTextAlignment(.trailing)
-                                    .foregroundStyle(.white)
-                            }
+                GlassCard {
+                    VStack(spacing: 0) {
+                        settingRow("Name", value: name.isEmpty ? "–" : name) {
+                            TextField("Name", text: $name)
+                                .multilineTextAlignment(.trailing)
+                                .foregroundStyle(.white)
+                        }
 
-                            Divider().opacity(0.15)
+                        Divider().opacity(0.15)
 
-                            settingRow("Gewicht", value: weight.isEmpty ? "0 kg" : "\(weight) kg") {
-                                TextField("kg", text: $weight)
-                                    .keyboardType(.decimalPad)
-                                    .multilineTextAlignment(.trailing)
-                                    .foregroundStyle(.white)
-                            }
+                        settingRow("Gewicht", value: weight.isEmpty ? "0 kg" : "\(weight) kg") {
+                            TextField("kg", text: $weight)
+                                .keyboardType(.decimalPad)
+                                .multilineTextAlignment(.trailing)
+                                .foregroundStyle(.white)
                         }
                     }
-
-                    Text("Ziele")
-                        .font(.system(size: 16, weight: .bold, design: .serif))
-                        .padding(.leading, 20)
-                        .padding(.top, 2)
-
-                    GlassCard {
-                        VStack(spacing: 0) {
-                            goalRow("Kalorien", source: .kcal)
-                            Divider().opacity(0.15)
-                            goalRow("Schritte", source: .steps)
-                            Divider().opacity(0.15)
-                            goalRow("Ausdauer", source: .minutes)
-                            Divider().opacity(0.15)
-
-                            Button {
-                                showingGoals = true
-                            } label: {
-                                settingRowLabel("Eigenes Ziel", value: "+")
-                            }
-                            .buttonStyle(.plain)
-                        }
-                    }
-
-                    Text("Verbindungen")
-                        .font(.system(size: 16, weight: .bold, design: .serif))
-                        .padding(.leading, 20)
-                        .padding(.top, 2)
-
-                    GlassCard {
-                        VStack(spacing: 0) {
-                            Button {
-                                showingWidgets = true
-                            } label: {
-                                settingRowLabel("Widgets", value: "›")
-                            }
-                            .buttonStyle(.plain)
-
-                            Divider().opacity(0.15)
-
-                            HStack {
-                                Text("Apple Health")
-                                Spacer()
-                                Toggle("", isOn: Binding(
-                                    get: { store.healthEnabled },
-                                    set: { enabled in
-                                        if enabled {
-                                            Task { await store.requestHealthAccess() }
-                                        } else {
-                                            store.healthEnabled = false
-                                        }
-                                    }
-                                ))
-                                .labelsHidden()
-                                .tint(.orange)
-                            }
-                            .padding(.vertical, 8)
-
-                            Divider().opacity(0.15)
-
-                            Button {
-                                showingCloud = true
-                            } label: {
-                                settingRowLabel("Supabase", value: "›")
-                            }
-                            .buttonStyle(.plain)
-                        }
-                    }
-
-                    if let error = store.healthError {
-                        Text(error)
-                            .font(.footnote)
-                            .foregroundStyle(.white.opacity(0.75))
-                            .padding(.horizontal, 20)
-                    }
-
                 }
-                .padding(.horizontal, 28)
-                .frame(maxHeight: .infinity, alignment: .top)
+
+                Text("Ziele")
+                    .font(.system(size: 16, weight: .bold, design: .serif))
+                    .padding(.leading, 20)
+                    .padding(.top, 2)
+
+                GlassCard {
+                    VStack(spacing: 0) {
+                        goalRow("Kalorien", source: .kcal)
+                        Divider().opacity(0.15)
+                        goalRow("Schritte", source: .steps)
+                        Divider().opacity(0.15)
+                        goalRow("Ausdauer", source: .minutes)
+                        Divider().opacity(0.15)
+
+                        Button {
+                            showingGoals = true
+                        } label: {
+                            settingRowLabel("Eigenes Ziel", value: "+")
+                        }
+                        .buttonStyle(.plain)
+                    }
+                }
+
+                Text("Verbindungen")
+                    .font(.system(size: 16, weight: .bold, design: .serif))
+                    .padding(.leading, 20)
+                    .padding(.top, 2)
+
+                GlassCard {
+                    VStack(spacing: 0) {
+                        Button {
+                            showingWidgets = true
+                        } label: {
+                            settingRowLabel("Widgets", value: "›")
+                        }
+                        .buttonStyle(.plain)
+
+                        Divider().opacity(0.15)
+
+                        HStack {
+                            Text("Apple Health")
+                            Spacer()
+                            Toggle("", isOn: Binding(
+                                get: { store.healthEnabled },
+                                set: { enabled in
+                                    if enabled {
+                                        Task { await store.requestHealthAccess() }
+                                    } else {
+                                        store.healthEnabled = false
+                                    }
+                                }
+                            ))
+                            .labelsHidden()
+                            .tint(.orange)
+                        }
+                        .padding(.vertical, 8)
+
+                        Divider().opacity(0.15)
+
+                        Button {
+                            showingCloud = true
+                        } label: {
+                            settingRowLabel("Supabase", value: "›")
+                        }
+                        .buttonStyle(.plain)
+                    }
+                }
+
+                if let error = store.healthError {
+                    Text(error)
+                        .font(.footnote)
+                        .foregroundStyle(.white.opacity(0.75))
+                        .padding(.horizontal, 20)
+                }
             }
+            .padding(.horizontal, 28)
+            .frame(maxHeight: .infinity, alignment: .top)
         }
         .sheet(isPresented: $showingGoals) {
             GoalListView()
