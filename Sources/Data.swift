@@ -262,7 +262,7 @@ final class Store {
             var date = interval.start
             while date < min(interval.end, .now) {
                 if let score = score(date) {
-                    monthScores[dayKey(date)] = score
+                    monthScores[widgetDayKey(date)] = score
                 }
                 date = calendar.date(byAdding: .day, value: 1, to: date) ?? interval.end
             }

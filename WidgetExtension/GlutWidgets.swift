@@ -149,7 +149,11 @@ struct CalendarWidgetView: View {
             LazyVGrid(columns: columns, alignment: .leading, spacing: 8) {
                 ForEach(days.indices, id: \.self) { index in
                     if let date = days[index] {
-                        dayTile(date, size: tileSize)
+                        dayTile(
+                            date,
+                            score: entry.snapshot.monthScores[widgetDayKey(date)],
+                            size: tileSize
+                        )
                     } else {
                         Color.clear
                             .frame(height: tileSize)
@@ -162,10 +166,9 @@ struct CalendarWidgetView: View {
         .containerBackground(Color(red: 0.10, green: 0.10, blue: 0.12), for: .widget)
     }
 
-    private func dayTile(_ date: Date, size: CGFloat) -> some View {
+    private func dayTile(_ date: Date, score: Double?, size: CGFloat) -> some View {
         let calendar = Calendar.current
         let isToday = calendar.isDateInToday(date)
-        let score = entry.snapshot.monthScores[dayKey(date)]
 
         return Text("\(calendar.component(.day, from: date))")
             .font(.system(size: size == 34 ? 16 : 12, weight: isToday ? .bold : .medium, design: .rounded))

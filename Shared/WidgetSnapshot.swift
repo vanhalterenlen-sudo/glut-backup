@@ -1,6 +1,16 @@
 import Foundation
 import SwiftUI
 
+func widgetDayKey(_ date: Date) -> String {
+    let components = Calendar.current.dateComponents([.year, .month, .day], from: date)
+    return String(
+        format: "%04d-%02d-%02d",
+        components.year ?? 0,
+        components.month ?? 0,
+        components.day ?? 0
+    )
+}
+
 enum ScoreRingColor {
     static func color(for score: Double) -> Color {
         let value = min(max(score, 0), 1)
