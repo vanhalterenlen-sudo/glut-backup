@@ -166,11 +166,14 @@ final class Store {
 
     func syncHealthIfNeeded() async {
         guard healthEnabled else { return }
-        await requestHealthAccess()
+        await sync()
     }
 
     func sync() async {
-        guard HKHealthStore.isHealthDataAvailable() else { return }
+        guard HKHealthStore.isHealthDataAvailable() else {
+            healthError = "Apple Health ist auf diesem Gerät nicht verfügbar."
+            return
+        }
 
         do {
             let start = Calendar.current.startOfDay(for: daysAgo(34))

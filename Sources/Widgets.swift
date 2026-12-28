@@ -166,7 +166,12 @@ struct KachelKarte: View {
         }
         .foregroundStyle(.white)
         .task(id: "\(store.healthEnabled) \(phase == .active)") {
-            if store.healthEnabled, kachel != .timer { wert = await lesen() }
+            guard store.healthEnabled, kachel != .timer else { return }
+            do {
+                wert = try await lesen()
+            } catch {
+                store.healthError = "Apple Health konnte die Widget-Daten nicht laden: \(error.localizedDescription)"
+            }
         }
     }
 
@@ -247,35 +252,30 @@ struct KachelKarte: View {
     }
 
     // Schlaf in Sekunden, Strecke in Metern, Kalorien in kcal
-    private func lesen() async -> Double {
+    private func lesen() async throws -> Double {
         let health = HKHealthStore()
         let heute = Calendar.current.startOfDay(for: .now)
-        do {
-            if kachel == .schlaf {
-                let zeitraum = HKQuery.predicateForSamples(withStart: heute.addingTimeInterval(-6 * 3600), end: .now)
-                let abfrage = HKSampleQueryDescriptor(
-                    predicates: [.categorySample(type: HKCategoryType(.sleepAnalysis), predicate: zeitraum)],
-                    sortDescriptors: [SortDescriptor(\.startDate)])
-                let schlafwerte = Set(HKCategoryValueSleepAnalysis.allAsleepValues.map(\.rawValue))
-                var summe = 0.0
-                var bis = Date.distantPast
-                // Überlappungen (z. B. Uhr und iPhone) nur einmal zählen
-                for s in try await abfrage.result(for: health) where schlafwerte.contains(s.value) && s.endDate > bis {
-                    summe += s.endDate.timeIntervalSince(max(s.startDate, bis))
-                    bis = s.endDate
-                }
-                return summe
+        if kachel == .schlaf {
+            let zeitraum = HKQuery.predicateForSamples(withStart: heute.addingTimeInterval(-6 * 3600), end: .now)
+            let abfrage = HKSampleQueryDescriptor(
+                predicates: [.categorySample(type: HKCategoryType(.sleepAnalysis), predicate: zeitraum)],
+                sortDescriptors: [SortDescriptor(\.startDate)])
+            let schlafwerte = Set(HKCategoryValueSleepAnalysis.allAsleepValues.map(\.rawValue))
+            var summe = 0.0
+            var bis = Date.distantPast
+            for s in try await abfrage.result(for: health) where schlafwerte.contains(s.value) && s.endDate > bis {
+                summe += s.endDate.timeIntervalSince(max(s.startDate, bis))
+                bis = s.endDate
             }
-            guard kachel != .timer else { return 0 }
-            let laufen = kachel == .laufen
-            let typ = HKQuantityType(laufen ? .distanceWalkingRunning : .activeEnergyBurned)
-            let zeitraum = HKQuery.predicateForSamples(withStart: heute, end: .now)
-            let abfrage = HKStatisticsQueryDescriptor(
-                predicate: .quantitySample(type: typ, predicate: zeitraum), options: .cumulativeSum)
-            let summe = try await abfrage.result(for: health)?.sumQuantity()
-            return summe?.doubleValue(for: laufen ? .meter() : .kilocalorie()) ?? 0
-        } catch {
-            return 0
+            return summe
         }
+        guard kachel != .timer else { return 0 }
+        let laufen = kachel == .laufen
+        let typ = HKQuantityType(laufen ? .distanceWalkingRunning : .activeEnergyBurned)
+        let zeitraum = HKQuery.predicateForSamples(withStart: heute, end: .now)
+        let abfrage = HKStatisticsQueryDescriptor(
+            predicate: .quantitySample(type: typ, predicate: zeitraum), options: .cumulativeSum)
+        let summe = try await abfrage.result(for: health)?.sumQuantity()
+        return summe?.doubleValue(for: laufen ? .meter() : .kilocalorie()) ?? 0
     }
 }

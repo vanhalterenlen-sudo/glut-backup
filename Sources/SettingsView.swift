@@ -7,6 +7,11 @@ struct SettingsView: View {
     @State private var showingGoals = false
     @State private var showingCloud = false
     @State private var showingWidgets = false
+    @FocusState private var focusedField: Field?
+
+    private enum Field: Hashable {
+        case name, weight
+    }
 
     var body: some View {
         ZStack {
@@ -24,6 +29,7 @@ struct SettingsView: View {
                                 TextField("Name", text: $name)
                                     .multilineTextAlignment(.trailing)
                                     .foregroundStyle(.white)
+                                    .focused($focusedField, equals: .name)
                             }
 
                             rowDivider
@@ -34,6 +40,7 @@ struct SettingsView: View {
                                         .keyboardType(.decimalPad)
                                         .multilineTextAlignment(.trailing)
                                         .foregroundStyle(.white)
+                                        .focused($focusedField, equals: .weight)
                                     Text("kg")
                                         .foregroundStyle(.white.opacity(0.65))
                                 }
@@ -78,6 +85,7 @@ struct SettingsView: View {
                                             Task { await store.requestHealthAccess() }
                                         } else {
                                             store.healthEnabled = false
+                                            store.healthError = nil
                                         }
                                     }
                                 ))
@@ -106,6 +114,16 @@ struct SettingsView: View {
                 }
                 .padding(.horizontal, 28)
                 .padding(.bottom, 112)
+            }
+            .safeAreaInset(edge: .bottom, spacing: 0) {
+                if focusedField != nil {
+                    HStack {
+                        Spacer()
+                        KeyboardDismissButton { focusedField = nil }
+                    }
+                    .padding(.horizontal, 28)
+                    .padding(.vertical, 8)
+                }
             }
             .scrollDisabled(false)
         }

@@ -34,7 +34,7 @@ struct RootView: View {
                 Spacer()
                 BottomBar(selection: $tab)
                     .padding(.horizontal, 28)
-                    .padding(.bottom, 10)
+                    .padding(.bottom, 21)
             }
         }
         .ignoresSafeArea(edges: .bottom)
@@ -159,6 +159,22 @@ struct PageTitle: View {
     }
 }
 
+struct KeyboardDismissButton: View {
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            Image(systemName: "checkmark")
+                .font(.system(size: 16, weight: .bold))
+                .foregroundStyle(.black)
+                .frame(width: 42, height: 42)
+                .background(.orange.opacity(0.82), in: Circle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Tastatur schließen")
+    }
+}
+
 struct TodayView: View {
     @Environment(Store.self) private var store
     @State private var editorGoal: Goal?
@@ -261,14 +277,22 @@ struct GoalEditor: View {
     @Environment(Store.self) private var store
     @Environment(\.dismiss) private var dismiss
     @State var goal: Goal
+    @FocusState private var focusedField: Field?
+
+    private enum Field: Hashable {
+        case name, target, unit
+    }
 
     var body: some View {
         NavigationStack {
             Form {
                 TextField("Name", text: $goal.name)
+                    .focused($focusedField, equals: .name)
                 TextField("Zielwert", value: $goal.target, format: .number)
                     .keyboardType(.decimalPad)
+                    .focused($focusedField, equals: .target)
                 TextField("Einheit", text: $goal.unit)
+                    .focused($focusedField, equals: .unit)
 
                 Picker("Quelle", selection: $goal.source) {
                     ForEach(Source.allCases, id: \.self) {
@@ -287,6 +311,16 @@ struct GoalEditor: View {
                         store.delete(goal)
                         dismiss()
                     }
+                }
+            }
+            .safeAreaInset(edge: .bottom, spacing: 0) {
+                if focusedField != nil {
+                    HStack {
+                        Spacer()
+                        KeyboardDismissButton { focusedField = nil }
+                    }
+                    .padding(.horizontal, 20)
+                    .padding(.vertical, 8)
                 }
             }
             .navigationTitle("Ziel")
