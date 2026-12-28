@@ -120,8 +120,6 @@ struct SettingsView: View {
                 .frame(maxHeight: .infinity, alignment: .top)
             }
         }
-        .scrollDisabled(true)
-        .scrollBounceBehavior(.never)
         .sheet(isPresented: $showingGoals) {
             GoalListView()
         }
