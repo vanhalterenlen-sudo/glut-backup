@@ -47,6 +47,7 @@ struct RootView: View {
                 showingHealthPrompt = true
             }
             await store.syncHealthIfNeeded()
+            store.publishWidgetData()
         }
         .alert("Mit Apple Health verbinden?", isPresented: $showingHealthPrompt) {
             Button("Jetzt verbinden") {

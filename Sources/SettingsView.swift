@@ -109,7 +109,7 @@ struct SettingsView: View {
                                     }
                                 }
 
-                                if let error = store.healthError {
+                                if let error = store.healthError ?? store.widgetDataError {
                                     Text(error)
                                         .font(.footnote)
                                         .foregroundStyle(.white.opacity(0.75))

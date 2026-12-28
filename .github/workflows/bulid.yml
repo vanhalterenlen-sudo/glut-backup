@@ -34,6 +34,7 @@ jobs:
           rm -rf Payload Glut.ipa
           mkdir Payload
           cp -R build/Build/Products/Release-iphoneos/Glut.app Payload/Glut.app
+          codesign -f -s - --entitlements WidgetExtension/GlutWidgets.entitlements Payload/Glut.app/PlugIns/GlutWidgets.appex
           codesign -f -s - --entitlements Glut.entitlements Payload/Glut.app
           zip -r Glut.ipa Payload
 

@@ -1,5 +1,8 @@
 import SwiftUI
 import HealthKit
+import ActivityKit
+import UserNotifications
+import UIKit
 
 enum Kachel: String, CaseIterable, Identifiable {
     case schlaf = "Schlaf", kalorien = "Kalorien", laufen = "Laufen", timer = "Timer"
@@ -141,8 +144,10 @@ struct KachelKarte: View {
     @Environment(\.scenePhase) private var phase
     let kachel: Kachel
     @State private var wert = 0.0
+    @State private var timerActivityError: String?
     @AppStorage("timerEnde") private var ende = 0.0
     @AppStorage("timerMinuten") private var minuten = 5
+    private let timerNotificationID = "glut-timer-finished"
 
     var body: some View {
         GlassCard {
@@ -237,7 +242,11 @@ struct KachelKarte: View {
                         }
                     }
                     Button {
-                        ende = rest > 0 ? 0 : Date.now.timeIntervalSince1970 + Double(minuten * 60)
+                        if rest > 0 {
+                            stopTimer()
+                        } else {
+                            startTimer()
+                        }
                     } label: {
                         Label(rest > 0 ? "Stopp" : "Start", systemImage: rest > 0 ? "stop.fill" : "play.fill")
                     }
@@ -245,8 +254,121 @@ struct KachelKarte: View {
                 .font(.system(size: 13, weight: .semibold))
                 .buttonStyle(.bordered)
                 .tint(.white.opacity(0.85))
+
+                if let timerActivityError {
+                    Text(timerActivityError)
+                        .font(.caption2)
+                        .foregroundStyle(.orange)
+                }
             }
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
             .sensoryFeedback(.success, trigger: rest == 0 && ende > 0)
+            .onChange(of: rest) { _, newValue in
+                if newValue == 0 && ende > 0 {
+                    ende = 0
+                    UINotificationFeedbackGenerator().notificationOccurred(.success)
+                    cancelTimerNotification()
+                    Task { await endTimerActivities() }
+                }
+            }
+        }
+    }
+
+    private func startTimer() {
+        let startedAt = Date.now
+        let endDate = startedAt.addingTimeInterval(Double(minuten * 60))
+        ende = endDate.timeIntervalSince1970
+
+        Task {
+            await scheduleTimerNotification(endDate: endDate)
+
+            guard abs(ende - endDate.timeIntervalSince1970) < 1 else { return }
+
+            guard ActivityAuthorizationInfo().areActivitiesEnabled else {
+                if timerActivityError == nil {
+                    timerActivityError = "Live Activities sind in den iPhone-Einstellungen deaktiviert."
+                }
+                return
+            }
+
+            do {
+                await endTimerActivities()
+                let attributes = TimerActivityAttributes(timerName: "Timer")
+                let content = ActivityContent(
+                    state: TimerActivityAttributes.ContentState(startedAt: startedAt, endDate: endDate),
+                    staleDate: endDate
+                )
+                let activity = try await Activity<TimerActivityAttributes>.request(
+                    attributes: attributes,
+                    content: content,
+                    pushType: nil
+                )
+                guard abs(ende - endDate.timeIntervalSince1970) < 1 else {
+                    await activity.end(nil, dismissalPolicy: .immediate)
+                    return
+                }
+                timerActivityError = nil
+            } catch {
+                timerActivityError = "Live Activity konnte nicht gestartet werden: \(error.localizedDescription)"
+            }
+        }
+    }
+
+    private func stopTimer() {
+        ende = 0
+        cancelTimerNotification()
+        Task { await endTimerActivities() }
+    }
+
+    private func scheduleTimerNotification(endDate: Date) async {
+        let center = UNUserNotificationCenter.current()
+
+        do {
+            let settings = await center.notificationSettings()
+            let authorized: Bool
+            if settings.authorizationStatus == .notDetermined {
+                authorized = try await center.requestAuthorization(options: [.alert, .sound])
+            } else {
+                authorized = settings.authorizationStatus == .authorized
+                    || settings.authorizationStatus == .provisional
+                    || settings.authorizationStatus == .ephemeral
+            }
+
+            guard authorized else {
+                timerActivityError = "Mitteilungen erlauben, damit der Timer auf dem Sperrbildschirm signalisiert."
+                return
+            }
+
+            guard abs(ende - endDate.timeIntervalSince1970) < 1 else { return }
+
+            let content = UNMutableNotificationContent()
+            content.title = "Timer abgelaufen"
+            content.body = "Dein Glut-Timer ist beendet."
+            content.sound = .default
+
+            let interval = max(1, endDate.timeIntervalSinceNow)
+            let trigger = UNTimeIntervalNotificationTrigger(timeInterval: interval, repeats: false)
+            let request = UNNotificationRequest(
+                identifier: timerNotificationID,
+                content: content,
+                trigger: trigger
+            )
+            try await center.add(request)
+            timerActivityError = nil
+        } catch {
+            timerActivityError = "Timer-Mitteilung konnte nicht geplant werden: \(error.localizedDescription)"
+        }
+    }
+
+    private func cancelTimerNotification() {
+        let center = UNUserNotificationCenter.current()
+        center.removePendingNotificationRequests(withIdentifiers: [timerNotificationID])
+        center.removeDeliveredNotifications(withIdentifiers: [timerNotificationID])
+    }
+
+    private func endTimerActivities() async {
+        for activity in Activity<TimerActivityAttributes>.activities {
+            await activity.end(nil, dismissalPolicy: .immediate)
         }
     }
 

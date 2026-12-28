@@ -1,6 +1,7 @@
 import Foundation
 import HealthKit
 import Observation
+import WidgetKit
 
 enum Source: String, Codable, CaseIterable {
     case manual = "Selbst eintragen"
@@ -60,10 +61,18 @@ final class Store {
     }
 
     var healthEnabled: Bool = load("healthEnabled") ?? false {
-        didSet { save(healthEnabled, "healthEnabled") }
+        didSet {
+            save(healthEnabled, "healthEnabled")
+            if !healthEnabled {
+                widgetSleepSeconds = 0
+                publishWidgetData()
+            }
+        }
     }
 
     var healthError: String?
+    var widgetDataError: String?
+    private var widgetSleepSeconds: TimeInterval = 0
     private let health = HKHealthStore()
 
     var todayWorkoutMinutes: Int {
@@ -105,6 +114,7 @@ final class Store {
             value: max(0, newValue),
             target: goal.target
         )
+        publishWidgetData()
     }
 
     func upsert(_ goal: Goal) {
@@ -114,6 +124,7 @@ final class Store {
             goals.append(goal)
         }
         set(goal, value(goal))
+        publishWidgetData()
     }
 
     func delete(_ goal: Goal) {
@@ -121,6 +132,7 @@ final class Store {
         for key in history.keys {
             history[key]?[goal.id.uuidString] = nil
         }
+        publishWidgetData()
     }
 
     func score(_ date: Date) -> Double? {
@@ -208,10 +220,67 @@ final class Store {
                 }
             }
 
+            widgetSleepSeconds = try await sleepDuration()
+            publishWidgetData()
             healthError = nil
         } catch {
             healthError = "Apple Health konnte nicht synchronisiert werden: \(error.localizedDescription)"
         }
+    }
+
+    func publishWidgetData() {
+        let calendar = Calendar.current
+        var monthScores: [String: Double] = [:]
+        if let interval = calendar.dateInterval(of: .month, for: .now) {
+            var date = interval.start
+            while date < min(interval.end, .now) {
+                if let score = score(date) {
+                    monthScores[String(calendar.component(.day, from: date))] = score
+                }
+                date = calendar.date(byAdding: .day, value: 1, to: date) ?? interval.end
+            }
+        }
+
+        let snapshot = WidgetSnapshot(
+            healthEnabled: healthEnabled,
+            stepsRemaining: remaining(for: .steps),
+            caloriesRemaining: remaining(for: .kcal),
+            sleepSeconds: widgetSleepSeconds,
+            monthScores: monthScores,
+            updatedAt: .now
+        )
+
+        do {
+            try SharedWidgetData.save(snapshot)
+            widgetDataError = nil
+            WidgetCenter.shared.reloadAllTimelines()
+        } catch {
+            widgetDataError = "Widgets konnten nicht aktualisiert werden: \(error.localizedDescription)"
+        }
+    }
+
+    private func sleepDuration() async throws -> TimeInterval {
+        let today = Calendar.current.startOfDay(for: .now)
+        let predicate = HKQuery.predicateForSamples(
+            withStart: today.addingTimeInterval(-18 * 60 * 60),
+            end: .now
+        )
+        let query = HKSampleQueryDescriptor(
+            predicates: [.categorySample(type: HKCategoryType(.sleepAnalysis), predicate: predicate)],
+            sortDescriptors: [SortDescriptor(\.startDate)]
+        )
+        let asleepValues = Set(HKCategoryValueSleepAnalysis.allAsleepValues.map(\.rawValue))
+        var total: TimeInterval = 0
+        var lastEnd = Date.distantPast
+
+        for sample in try await query.result(for: health)
+        where asleepValues.contains(sample.value) && sample.endDate > lastEnd {
+            let start = max(sample.startDate, lastEnd)
+            total += sample.endDate.timeIntervalSince(start)
+            lastEnd = sample.endDate
+        }
+
+        return total
     }
 }
 

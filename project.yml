@@ -11,15 +11,23 @@ targets:
     platform: iOS
     sources:
       - Sources
+      - Shared/WidgetSnapshot.swift
+      - Shared/TimerActivityAttributes.swift
     info:
       path: Info.plist
       properties:
         UILaunchScreen: {}
+        NSSupportsLiveActivities: true
         NSHealthShareUsageDescription: "Glut liest Schritte, aktive Kalorien, Trainingsminuten, Laufstrecke und Schlaf, damit deine Tagesziele automatisch aktualisiert werden."
     entitlements:
       path: Glut.entitlements
       properties:
         com.apple.developer.healthkit: true
+        com.apple.security.application-groups:
+          - group.de.glut.fitness
+    dependencies:
+      - target: GlutWidgets
+        embed: true
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: de.glut.fitness
@@ -27,3 +35,28 @@ targets:
         TARGETED_DEVICE_FAMILY: "1"
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         INFOPLIST_FILE: Info.plist
+
+  GlutWidgets:
+    type: app-extension
+    platform: iOS
+    sources:
+      - WidgetExtension
+      - Shared/WidgetSnapshot.swift
+      - Shared/TimerActivityAttributes.swift
+    info:
+      path: WidgetExtension/Info.plist
+      properties:
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+    entitlements:
+      path: WidgetExtension/GlutWidgets.entitlements
+      properties:
+        com.apple.security.application-groups:
+          - group.de.glut.fitness
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: de.glut.fitness.widgets
+        SWIFT_VERSION: "5.0"
+        TARGETED_DEVICE_FAMILY: "1,2"
+        APPLICATION_EXTENSION_API_ONLY: "YES"
+        SKIP_INSTALL: "YES"

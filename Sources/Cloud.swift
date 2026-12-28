@@ -113,6 +113,7 @@ struct CloudView: View {
                                 store.history = row.data.history
                                 name = row.data.name
                                 weight = row.data.weight
+                                store.publishWidgetData()
                                 message = "Geladen."
                             }
                         }
