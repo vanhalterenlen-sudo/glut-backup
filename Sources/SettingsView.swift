@@ -113,7 +113,7 @@ struct SettingsView: View {
                     }
                 }
                 .padding(.horizontal, 28)
-                .padding(.bottom, 112)
+                .padding(.bottom, AppLayout.settingsBottomInset)
             }
             .safeAreaInset(edge: .bottom, spacing: 0) {
                 if focusedField != nil {

@@ -34,7 +34,7 @@ struct RootView: View {
                 Spacer()
                 BottomBar(selection: $tab)
                     .padding(.horizontal, 28)
-                    .padding(.bottom, 21)
+                    .padding(.bottom, AppLayout.bottomBarBottomPadding)
             }
         }
         .ignoresSafeArea(edges: .bottom)
@@ -49,6 +49,14 @@ enum AppTab: Int {
     case today, calendar, settings
 }
 
+enum AppLayout {
+    static let bottomBarHeight: CGFloat = 68
+    static let bottomBarBottomPadding: CGFloat = 21
+    static let settingsToBottomBarGap: CGFloat = 11
+    static let settingsBottomInset =
+        bottomBarHeight + bottomBarBottomPadding + settingsToBottomBarGap
+}
+
 struct BottomBar: View {
     @Binding var selection: AppTab
 
@@ -59,7 +67,7 @@ struct BottomBar: View {
             item(.settings, "gearshape")
         }
         .padding(6)
-        .frame(height: 68)
+        .frame(height: AppLayout.bottomBarHeight)
         .background(.black.opacity(0.35))
         .overlay(RoundedRectangle(cornerRadius: 34).stroke(.white.opacity(0.35)))
         .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 34))
